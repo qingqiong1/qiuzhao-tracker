@@ -1,0 +1,11 @@
+# 个人投递数据，禁止提交
+秋招投递记录-导入.json
+*.xlsx
+qiuzhao-data.json
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

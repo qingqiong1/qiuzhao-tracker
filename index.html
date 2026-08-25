@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="app-version" content="1.0.0" />
+  <title>秋招投递看板</title>
+  <style>
+    :root {
+      --bg: #f3eee4;
+      --bg-2: #ebe4d6;
+      --paper: #fffdf8;
+      --ink: #1c1917;
+      --muted: #6b6258;
+      --line: #e4dccb;
+      --accent: #c2410c;
+      --accent-2: #9a3412;
+      --gold: #b45309;
+      --ok: #15803d;
+      --warn: #b45309;
+      --danger: #b91c1c;
+      --shadow: 0 10px 30px rgba(28, 25, 23, .08);
+      --radius: 14px;
+      --applied: #57534e;
+      --assess: #0f766e;
+      --exam: #1d4ed8;
+      --ai: #6d28d9;
+      --i1: #4338ca;
+      --i2: #7c3aed;
+      --i3: #a21caf;
+      --hr: #be185d;
+      --offer: #15803d;
+      --reject: #78716c;
+      --quit: #92400e;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(1200px 500px at 10% -10%, #fde68a55, transparent 50%),
+        radial-gradient(900px 400px at 100% 0%, #fdba7455, transparent 45%),
+        var(--bg);
+      color: var(--ink);
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--accent-2); }
+    .wrap { max-width: 1440px; margin: 0 auto; padding: 18px 18px 48px; }
+    header.app {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+      padding: 14px 16px; box-shadow: var(--shadow); position: sticky; top: 10px; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 210px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+      background: linear-gradient(145deg, #ea580c, #9a3412); color: #fff; font-size: 22px;
+      box-shadow: 0 8px 16px #c2410c33;
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: .02em; }
+    .brand small { color: var(--muted); font-size: 12px; }
+    .search-box { position: relative; flex: 1; min-width: 220px; }
+    .search-box input {
+      width: 100%; padding: 10px 12px 10px 36px; border: 1px solid var(--line); border-radius: 12px;
+      background: #faf7f1; outline: none;
+    }
+    .search-box input:focus { border-color: #fdba74; background: #fff; }
+    .search-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+    .company-pop {
+      position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid var(--line);
+      border-radius: 12px; box-shadow: var(--shadow); max-height: 320px; overflow: auto; display: none; z-index: 30;
+    }
+    .company-pop.show { display: block; }
+    .company-pop .item {
+      padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: pointer; display: flex;
+      justify-content: space-between; gap: 8px; align-items: center;
+    }
+    .company-pop .item:hover { background: #fff7ed; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid var(--line); background: #fff; border-radius: 11px; padding: 8px 12px;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { background: #fff7ed; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { background: var(--accent-2); }
+    .btn.ghost { background: transparent; }
+    .seg { display: flex; background: #f4efe6; border-radius: 11px; padding: 3px; }
+    .seg button { border: 0; background: transparent; border-radius: 8px; padding: 7px 12px; color: var(--muted); }
+    .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #a8a29e; display: inline-block; }
+    .sync-dot.ok { background: var(--ok); }
+    .sync-dot.busy { background: #d97706; animation: pulse 1s infinite; }
+    .sync-dot.err { background: var(--danger); }
+    @keyframes pulse { 50% { opacity: .4; } }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0 12px; }
+    .kpi {
+      background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 14px 16px; box-shadow: var(--shadow);
+    }
+    .kpi b { display: block; font-size: 28px; line-height: 1.1; }
+    .kpi span { color: var(--muted); font-size: 12px; }
+    .panels { display: grid; grid-template-columns: 1.2fr .8fr .9fr; gap: 12px; }
+    .card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 14px; box-shadow: var(--shadow);
+    }
+    .card h3 { margin: 0 0 10px; font-size: 14px; }
+    .funnel .row { display: grid; grid-template-columns: 108px 1fr 36px; gap: 8px; align-items: center; margin: 6px 0; font-size: 12px; }
+    .bar { height: 10px; background: #f4efe6; border-radius: 99px; overflow: hidden; }
+    .bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #fb923c, #c2410c); }
+    .dist .row { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 12px; }
+    .dist .row em { width: 72px; font-style: normal; color: var(--muted); }
+    .chip {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+      font-size: 12px; color: #fff; white-space: nowrap;
+    }
+    .remind-list { display: flex; flex-direction: column; gap: 8px; max-height: 190px; overflow: auto; }
+    .remind {
+      display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px;
+      background: #faf7f1; font-size: 13px;
+    }
+    .remind.near { background: #fee2e2; color: var(--danger); }
+    .toolbar {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 14px 0;
+    }
+    .toolbar select, .toolbar input[type="search"] {
+      border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 8px 10px;
+    }
+    .table-wrap { overflow: auto; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: #faf7f1; font-weight: 600; position: sticky; top: 0; }
+    tr.star td { background: #fffbeb; }
+    tr.expand-row td { background: #faf7f1; }
+    .muted { color: var(--muted); }
+    .star { color: #d97706; cursor: pointer; }
+    .linkish { color: var(--accent-2); cursor: pointer; }
+    .pager { display: flex; justify-content: space-between; align-items: center; padding: 10px 4px; font-size: 13px; }
+    .kanban {
+      display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start;
+    }
+    .col {
+      min-width: 240px; max-width: 260px; background: #f7f1e6; border: 1px solid var(--line);
+      border-radius: 14px; display: flex; flex-direction: column; max-height: 72vh;
+    }
+    .col.collapsed { min-width: 46px; max-width: 46px; }
+    .col.collapsed .col-body, .col.collapsed .col-head span, .col.collapsed .col-head small { display: none; }
+    .col-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 10px; position: sticky; top: 0; cursor: pointer;
+    }
+    .col-body { overflow: auto; padding: 0 8px 10px; display: flex; flex-direction: column; gap: 8px; min-height: 80px; }
+    .job {
+      background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,.04); cursor: grab;
+    }
+    .job.star { border-left: 4px solid #d97706; }
+    .job.dragging { opacity: .45; }
+    .job b { display: block; font-size: 13px; }
+    .job .meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .update-banner {
+      display: none; margin: 12px 0 0; padding: 10px 12px; border-radius: 12px;
+      background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; font-size: 13px;
+    }
+    .update-banner.show { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(28,25,23,.35); display: none; z-index: 50;
+      align-items: flex-start; justify-content: center; padding: 40px 16px; overflow: auto;
+    }
+    .modal-bg.show { display: flex; }
+    .modal {
+      width: min(720px, 100%); background: var(--paper); border-radius: 18px; padding: 18px;
+      box-shadow: var(--shadow); border: 1px solid var(--line);
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    input, select, textarea {
+      border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: #fff;
+    }
+    textarea { min-height: 80px; resize: vertical; }
+    .dup { display: none; background: #fff7ed; color: #9a3412; padding: 8px 10px; border-radius: 10px; font-size: 12px; }
+    .dup.show { display: block; }
+    .toast {
+      position: fixed; right: 16px; bottom: 16px; background: #1c1917; color: #fff; padding: 10px 14px;
+      border-radius: 10px; display: none; z-index: 80; font-size: 13px;
+    }
+    .timeline { border-left: 2px solid #fdba74; margin: 6px 0 6px 8px; padding-left: 12px; }
+    .timeline li { list-style: none; margin: 0 0 8px; font-size: 12px; }
+    .help { color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .empty { text-align: center; padding: 40px 12px; color: var(--muted); }
+    @media (max-width: 980px) {
+      .kpis, .panels, .grid { grid-template-columns: 1fr; }
+      header.app { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="app">
+      <div class="brand">
+        <div class="logo">🍂</div>
+        <div>
+          <h1>秋招投递看板</h1>
+          <small>纯本地 · 零依赖 · <span id="ver"></span></small>
+        </div>
+      </div>
+      <div class="search-box">
+        <span class="search-ico">⌕</span>
+        <input id="q" type="search" placeholder="搜索公司 / 岗位 / 备注，输入公司名可速查" autocomplete="off" />
+        <div id="companyPop" class="company-pop"></div>
+      </div>
+      <div class="seg" id="viewSeg">
+        <button data-view="list" class="on">列表</button>
+        <button data-view="kanban">看板</button>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="btnAdd">＋ 添加投递</button>
+        <button class="btn" id="btnData">数据</button>
+        <button class="btn" id="btnSync"><span id="syncDot" class="sync-dot"></span> 同步</button>
+      </div>
+    </header>
+
+    <section class="kpis" id="kpis"></section>
+    <section class="panels">
+      <div class="card">
+        <h3>转化漏斗</h3>
+        <div id="funnel" class="funnel"></div>
+      </div>
+      <div class="card">
+        <h3>状态分布</h3>
+        <div id="dist" class="dist"></div>
+      </div>
+      <div class="card">
+        <h3>近期安排</h3>
+        <div id="remind" class="remind-list"></div>
+      </div>
+    </section>
+    <div class="card" style="margin-top:12px">
+      <h3>近 14 天投递趋势</h3>
+      <svg id="trend" viewBox="0 0 560 90" width="100%" height="90" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div class="toolbar" id="filters"></div>
+    <div id="updateBanner" class="update-banner"></div>
+    <div id="main"></div>
+  </div>
+
+  <div class="modal-bg" id="modalBg"></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const APP_VERSION = '1.0.0';
+    // 公开发布仓库，用于版本更新提醒
+    const DEFAULT_UPDATE_REPO = 'qingqiong1/qiuzhao-tracker';
+    const STORAGE_KEY = 'qiuzhao-tracker-v1';
+    const SYNC_KEY = 'qiuzhao-tracker-sync';
+    const STALE_DAYS = 15;
+    const PAGE_DEFAULT = 20;
+    const NEAR_HOURS = 48;
+
+    const STATUS = [
+      { id: 'applied', name: '已投递', color: 'var(--applied)', funnel: 0 },
+      { id: 'assess', name: '测评', color: 'var(--assess)', funnel: 1 },
+      { id: 'exam', name: '笔试', color: 'var(--exam)', funnel: 1 },
+      { id: 'ai', name: 'AI面', color: 'var(--ai)', funnel: 1 },
+      { id: 'i1', name: '一面', color: 'var(--i1)', funnel: 2 },
+      { id: 'i2', name: '二面', color: 'var(--i2)', funnel: 3 },
+      { id: 'i3', name: '三面', color: 'var(--i3)', funnel: 4 },
+      { id: 'hr', name: 'HR面', color: 'var(--hr)', funnel: 5 },
+      { id: 'offer', name: 'Offer', color: 'var(--offer)', funnel: 6 },
+      { id: 'reject', name: '已挂', color: 'var(--reject)', funnel: -1 },
+      { id: 'quit', name: '已放弃', color: 'var(--quit)', funnel: -1 }
+    ];
+    const STATUS_MAP = Object.fromEntries(STATUS.map(s => [s.id, s]));
+    const JOB_TYPES = ['校招全职', '暑期实习', '日常实习', '管培生', '其他'];
+    const CHANNELS = ['官网', '牛客', 'Boss直聘', '实习僧', '智联', '海投网', '宣讲会', '内推', '微信群', '其他'];
+    const FUNNEL = [
+      { key: 0, name: '已投递' },
+      { key: 1, name: '测评/笔试/AI面' },
+      { key: 2, name: '一面' },
+      { key: 3, name: '二面' },
+      { key: 4, name: '三面' },
+      { key: 5, name: 'HR面' },
+      { key: 6, name: 'Offer' }
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const uid = () => (crypto.randomUUID ? crypto.randomUUID() : ('id' + Date.now() + Math.random().toString(16).slice(2)));
+    const now = () => Date.now();
+    const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', 2400); };
+    const pad = (n) => String(n).padStart(2, '0');
+    const fmt = (ts) => {
+      if (!ts) return '—';
+      const d = new Date(ts);
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    };
+    const fmtDay = (ts) => {
+      const d = new Date(ts);
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    };
+    const toB64 = (str) => btoa(unescape(encodeURIComponent(str)));
+    const fromB64 = (str) => decodeURIComponent(escape(atob(str)));
+    const safeUrl = (u) => {
+      const s = String(u || '').trim();
+      return /^https?:\/\//i.test(s) ? s : '';
+    };
+    const statusChip = (id) => {
+      const s = STATUS_MAP[id] || { name: id, color: '#78716c' };
+      return '<span class="chip" style="background:' + s.color + '">' + esc(s.name) + '</span>';
+    };
+    const funnelRank = (id) => (STATUS_MAP[id] ? STATUS_MAP[id].funnel : -1);
+
+    function maxReached(item) {
+      let max = 0;
+      const seen = (item.history || []).map(h => h.status).concat([item.status]);
+      seen.forEach(st => {
+        const r = funnelRank(st);
+        if (r > max) max = r;
+      });
+      if (typeof item.reached === 'number' && item.reached > max) max = item.reached;
+      return max;
+    }
+
+    function defaultState() {
+      return {
+        items: [],
+        deleted: [],
+        ui: { view: 'list', page: 1, pageSize: PAGE_DEFAULT, sort: 'updated', filterStatus: '', filterType: '', filterCity: '', filterChannel: '', starredOnly: false, collapsed: {}, q: '' }
+      };
+    }
+    function defaultSync() {
+      return { token: '', owner: '', repo: '', branch: 'main', path: 'qiuzhao-data.json', sha: '', enabled: false, updateRepo: '' };
+    }
+
+    let state = defaultState();
+    let sync = defaultSync();
+    let pushTimer = null;
+    let lastRemoteSha = '';
+    let editingId = null;
+
+    function load() {
+      try { state = Object.assign(defaultState(), JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {}); } catch (e) { state = defaultState(); }
+      try { sync = Object.assign(defaultSync(), JSON.parse(localStorage.getItem(SYNC_KEY) || 'null') || {}); } catch (e) { sync = defaultSync(); }
+      if (!Array.isArray(state.items)) state.items = [];
+      if (!Array.isArray(state.deleted)) state.deleted = [];
+      state.ui = Object.assign(defaultState().ui, state.ui || {});
+    }
+    function persist(cloud) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(SYNC_KEY, JSON.stringify(sync));
+      try { localStorage.setItem(STORAGE_KEY + '-ping', String(now())); } catch (e) {}
+      if (cloud !== false && sync.enabled && sync.token && sync.owner && sync.repo) schedulePush();
+    }
+
+    function markReached(item, status) {
+      const r = funnelRank(status);
+      if (r >= 0) item.reached = Math.max(item.reached || 0, r);
+    }
+
+    function changeStatus(item, next, reason) {
+      if (!next || next === item.status) return;
+      item.history = item.history || [];
+      item.history.push({ status: next, at: now(), from: item.status, reason: reason || 'manual' });
+      item.status = next;
+      item.updatedAt = now();
+      item.lastProgressAt = now();
+      if (reason !== 'stale') item.autoStale = false;
+      markReached(item, next);
+    }
+
+    function applyStale() {
+      const cutoff = now() - STALE_DAYS * 86400000;
+      let n = 0;
+      state.items.forEach(item => {
+        if (item.status === 'offer' || item.status === 'reject' || item.status === 'quit') return;
+        const last = item.lastProgressAt || item.updatedAt || item.createdAt;
+        const sched = item.scheduleAt ? new Date(item.scheduleAt).getTime() : 0;
+        const hasFuture = sched && sched >= now();
+        if (last < cutoff && !hasFuture) {
+          changeStatus(item, 'reject', 'stale');
+          item.autoStale = true;
+          n++;
+        }
+      });
+      if (n) persist();
+      return n;
+    }
+
+    function stats() {
+      const items = state.items;
+      const interview = new Set(['ai', 'i1', 'i2', 'i3', 'hr']);
+      const funnel = FUNNEL.map(f => ({
+        name: f.name,
+        count: items.filter(it => maxReached(it) >= f.key).length
+      }));
+      const dist = STATUS.map(s => ({ id: s.id, name: s.name, color: s.color, count: items.filter(it => it.status === s.id).length }));
+      const days = [];
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i);
+        const key = fmtDay(d.getTime());
+        days.push({ key, count: items.filter(it => fmtDay(it.createdAt) === key).length });
+      }
+      const upcoming = items.filter(it => it.scheduleAt && it.status !== 'reject' && it.status !== 'quit' && it.status !== 'offer')
+        .map(it => ({ item: it, t: new Date(it.scheduleAt).getTime() }))
+        .sort((a, b) => a.t - b.t);
+      return {
+        total: items.length,
+        interviewing: items.filter(it => interview.has(it.status)).length,
+        offer: items.filter(it => it.status === 'offer').length,
+        reject: items.filter(it => it.status === 'reject').length,
+        funnel, dist, days, upcoming
+      };
+    }
+
+    function filtered() {
+      const ui = state.ui;
+      const q = (ui.q || '').trim().toLowerCase();
+      let list = state.items.slice();
+      if (q) list = list.filter(it => [it.company, it.position, it.note, it.city, it.channel].join(' ').toLowerCase().includes(q));
+      if (ui.filterStatus) list = list.filter(it => it.status === ui.filterStatus);
+      if (ui.filterType) list = list.filter(it => it.jobType === ui.filterType);
+      if (ui.filterCity) list = list.filter(it => it.city === ui.filterCity);
+      if (ui.filterChannel) list = list.filter(it => it.channel === ui.filterChannel);
+      if (ui.starredOnly) list = list.filter(it => it.starred);
+      list.sort((a, b) => {
+        if (a.starred !== b.starred) return a.starred ? -1 : 1;
+        if (ui.sort === 'company') return (a.company || '').localeCompare(b.company || '', 'zh');
+        if (ui.sort === 'created') return (b.createdAt || 0) - (a.createdAt || 0);
+        if (ui.sort === 'schedule') return (new Date(a.scheduleAt || 8640000000000000) - new Date(b.scheduleAt || 8640000000000000));
+        if (ui.sort === 'status') return STATUS.findIndex(s => s.id === a.status) - STATUS.findIndex(s => s.id === b.status);
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      });
+      return list;
+    }
+
+    function renderKpis() {
+      const s = stats();
+      $('kpis').innerHTML = [
+        ['总投递', s.total],
+        ['面试中', s.interviewing],
+        ['Offer', s.offer],
+        ['已挂', s.reject]
+      ].map(([k, v]) => '<div class="kpi"><span>' + k + '</span><b>' + v + '</b></div>').join('');
+      const maxF = Math.max(1, ...s.funnel.map(x => x.count));
+      $('funnel').innerHTML = s.funnel.map(x => '<div class="row"><span>' + esc(x.name) + '</span><div class="bar"><i style="width:' + (x.count / maxF * 100) + '%"></i></div><b>' + x.count + '</b></div>').join('');
+      const maxD = Math.max(1, ...s.dist.map(x => x.count));
+      $('dist').innerHTML = s.dist.filter(x => x.count).map(x => '<div class="row"><em>' + esc(x.name) + '</em><div class="bar"><i style="width:' + (x.count / maxD * 100) + '%;background:' + x.color + '"></i></div><b>' + x.count + '</b></div>').join('') || '<div class="muted">暂无数据</div>';
+      const near = NEAR_HOURS * 3600000;
+      $('remind').innerHTML = s.upcoming.length ? s.upcoming.slice(0, 12).map(({ item, t }) => {
+        const isNear = t <= now() + near;
+        return '<div class="remind' + (isNear ? ' near' : '') + '" data-open="' + item.id + '"><div><b>' + esc(item.company) + '</b> · ' + esc(item.position) + '<div class="muted">' + esc(item.scheduleNote || '笔试 / 面试') + '</div></div><div>' + fmt(t) + '</div></div>';
+      }).join('') : '<div class="muted">暂无未来安排</div>';
+      const days = s.days;
+      const maxC = Math.max(1, ...days.map(d => d.count));
+      const pts = days.map((d, i) => {
+        const x = i * (560 / 13);
+        const y = 80 - (d.count / maxC) * 68;
+        return x + ',' + y;
+      }).join(' ');
+      $('trend').innerHTML = '<polyline fill="none" stroke="#c2410c" stroke-width="2.5" points="' + pts + '"></polyline>' +
+        days.map((d, i) => '<circle cx="' + (i * (560 / 13)) + '" cy="' + (80 - d.count / maxC * 68) + '" r="2.5" fill="#9a3412"><title>' + d.key + '：' + d.count + '</title></circle>').join('');
+    }
+
+    function renderFilters() {
+      const cities = [...new Set(state.items.map(i => i.city).filter(Boolean))].sort();
+      const ui = state.ui;
+      $('filters').innerHTML =
+        '<select id="fStatus"><option value="">全部状态</option>' + STATUS.map(s => '<option value="' + s.id + '"' + (ui.filterStatus === s.id ? ' selected' : '') + '>' + s.name + '</option>').join('') + '</select>' +
+        '<select id="fType"><option value="">岗位类型</option>' + JOB_TYPES.map(s => '<option' + (ui.filterType === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>' +
+        '<select id="fCity"><option value="">城市</option>' + cities.map(s => '<option' + (ui.filterCity === s ? ' selected' : '') + '>' + esc(s) + '</option>').join('') + '</select>' +
+        '<select id="fChannel"><option value="">投递渠道</option>' + CHANNELS.map(s => '<option' + (ui.filterChannel === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>' +
+        '<select id="fSort"><option value="updated"' + (ui.sort === 'updated' ? ' selected' : '') + '>最近更新</option><option value="created"' + (ui.sort === 'created' ? ' selected' : '') + '>投递时间</option><option value="company"' + (ui.sort === 'company' ? ' selected' : '') + '>公司名</option><option value="status"' + (ui.sort === 'status' ? ' selected' : '') + '>状态</option><option value="schedule"' + (ui.sort === 'schedule' ? ' selected' : '') + '>安排时间</option></select>' +
+        '<label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" id="fStar"' + (ui.starredOnly ? ' checked' : '') + '> 仅重点</label>' +
+        '<span class="muted">共 ' + filtered().length + ' 条</span>';
+    }
+
+    function renderList() {
+      const list = filtered();
+      const size = Number(state.ui.pageSize) || PAGE_DEFAULT;
+      const pages = Math.max(1, Math.ceil(list.length / size));
+      if (state.ui.page > pages) state.ui.page = pages;
+      const page = state.ui.page;
+      const slice = list.slice((page - 1) * size, page * size);
+      if (!state.items.length) {
+        $('main').innerHTML = '<div class="card empty"><p>还没有投递记录。</p><p><button class="btn primary" id="emptyAdd">添加第一投</button> <button class="btn" id="emptyDemo">载入演示数据</button></p></div>';
+        return;
+      }
+      $('main').innerHTML = '<div class="table-wrap"><table><thead><tr><th></th><th>公司 / 岗位</th><th>类型</th><th>城市</th><th>渠道</th><th>薪资</th><th>状态</th><th>安排</th><th>更新</th><th></th></tr></thead><tbody>' +
+        slice.map(it => {
+          const open = state.ui.openId === it.id;
+          return '<tr class="' + (it.starred ? 'star' : '') + '" data-id="' + it.id + '">' +
+            '<td><span class="star" data-star="' + it.id + '">' + (it.starred ? '★' : '☆') + '</span></td>' +
+            '<td><b class="linkish" data-open="' + it.id + '">' + esc(it.company) + '</b><div class="muted">' + esc(it.position) + (safeUrl(it.url) ? ' · <a href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener">链接</a>' : '') + '</div>' +
+            (it.autoStale ? '<div class="muted">已自动挂起，可改回</div>' : '') + '</td>' +
+            '<td>' + esc(it.jobType || '—') + '</td><td>' + esc(it.city || '—') + '</td><td>' + esc(it.channel || '—') + '</td><td>' + esc(it.salary || '—') + '</td>' +
+            '<td><select data-status="' + it.id + '">' + STATUS.map(s => '<option value="' + s.id + '"' + (it.status === s.id ? ' selected' : '') + '>' + s.name + '</option>').join('') + '</select></td>' +
+            '<td>' + (it.scheduleAt ? esc(fmt(new Date(it.scheduleAt).getTime())) : '—') + '</td>' +
+            '<td class="muted">' + esc(fmt(it.updatedAt)) + '</td>' +
+            '<td><span class="linkish" data-toggle="' + it.id + '">' + (open ? '收起' : '时间线') + '</span> · <span class="linkish" data-del="' + it.id + '">删除</span></td></tr>' +
+            (open ? '<tr class="expand-row"><td colspan="10"><div class="muted">' + esc(it.note || '无备注') + '</div><ul class="timeline">' +
+              (it.history || []).slice().reverse().map(h => '<li>' + fmt(h.at) + ' · ' + (STATUS_MAP[h.status] ? STATUS_MAP[h.status].name : h.status) + (h.reason === 'stale' ? '（自动挂起）' : '') + '</li>').join('') +
+              '</ul></td></tr>' : '');
+        }).join('') + '</tbody></table></div>' +
+        '<div class="pager"><div>第 ' + page + ' / ' + pages + ' 页</div><div class="actions">' +
+        '<button class="btn" data-page="' + Math.max(1, page - 1) + '">上一页</button>' +
+        '<button class="btn" data-page="' + Math.min(pages, page + 1) + '">下一页</button>' +
+        '<select id="pageSize"><option' + (size === 10 ? ' selected' : '') + '>10</option><option' + (size === 20 ? ' selected' : '') + '>20</option><option' + (size === 50 ? ' selected' : '') + '>50</option></select>' +
+        '</div></div>';
+    }
+
+    function renderKanban() {
+      const q = (state.ui.q || '').trim().toLowerCase();
+      $('main').innerHTML = '<div class="kanban">' + STATUS.map(s => {
+        const collapsed = !!state.ui.collapsed[s.id];
+        let cards = state.items.filter(it => it.status === s.id);
+        if (q) cards = cards.filter(it => [it.company, it.position, it.note].join(' ').toLowerCase().includes(q));
+        if (state.ui.filterType) cards = cards.filter(it => it.jobType === state.ui.filterType);
+        if (state.ui.filterCity) cards = cards.filter(it => it.city === state.ui.filterCity);
+        if (state.ui.filterChannel) cards = cards.filter(it => it.channel === state.ui.filterChannel);
+        if (state.ui.starredOnly) cards = cards.filter(it => it.starred);
+        cards.sort((a, b) => (b.starred - a.starred) || (b.updatedAt - a.updatedAt));
+        return '<section class="col' + (collapsed ? ' collapsed' : '') + '" data-col="' + s.id + '">' +
+          '<div class="col-head" data-collapse="' + s.id + '"><span class="chip" style="background:' + s.color + '">' + s.name + '</span><small>' + cards.length + '</small></div>' +
+          '<div class="col-body" data-drop="' + s.id + '">' + cards.map(it =>
+            '<article class="job' + (it.starred ? ' star' : '') + '" draggable="true" data-id="' + it.id + '" data-open="' + it.id + '">' +
+            '<b>' + esc(it.company) + ' <span class="star" data-star="' + it.id + '">' + (it.starred ? '★' : '☆') + '</span></b>' +
+            '<div class="meta">' + esc(it.position) + (it.city ? ' · ' + esc(it.city) : '') + '</div>' +
+            (it.scheduleAt ? '<div class="meta">📅 ' + esc(fmt(new Date(it.scheduleAt).getTime())) + '</div>' : '') +
+            (it.autoStale ? '<div class="meta">自动挂起</div>' : '') +
+            '</article>'
+          ).join('') + '</div></section>';
+      }).join('') + '</div>';
+    }
+
+    function renderCompanyPop() {
+      const q = $('q').value.trim().toLowerCase();
+      const box = $('companyPop');
+      if (!q) { box.classList.remove('show'); return; }
+      const groups = {};
+      state.items.forEach(it => {
+        if ((it.company || '').toLowerCase().includes(q)) {
+          (groups[it.company] = groups[it.company] || []).push(it);
+        }
+      });
+      const names = Object.keys(groups);
+      if (!names.length) { box.classList.remove('show'); return; }
+      box.innerHTML = names.map(name => groups[name].map(it =>
+        '<div class="item" data-open="' + it.id + '"><div><b>' + esc(it.company) + '</b> · ' + esc(it.position) + '</div>' + statusChip(it.status) + '</div>'
+      ).join('')).join('');
+      box.classList.add('show');
+    }
+
+    function render() {
+      $('ver').textContent = 'v' + APP_VERSION;
+      document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.view === state.ui.view));
+      $('q').value = state.ui.q || '';
+      renderKpis();
+      renderFilters();
+      if (state.ui.view === 'kanban') renderKanban(); else renderList();
+      paintSync();
+    }
+
+    function paintSync() {
+      const d = $('syncDot');
+      d.className = 'sync-dot' + (sync._err ? ' err' : sync._busy ? ' busy' : (sync.enabled ? ' ok' : ''));
+    }
+
+    function openModal(html) {
+      const bg = $('modalBg');
+      bg.className = 'modal-bg show';
+      bg.innerHTML = '<div class="modal">' + html + '</div>';
+    }
+    function closeModal() { $('modalBg').className = 'modal-bg'; $('modalBg').innerHTML = ''; editingId = null; }
+
+    function options(list, val) {
+      return list.map(x => '<option' + (x === val ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+    }
+
+    function formHtml(item) {
+      item = item || {};
+      return '<h3 style="margin:0 0 12px">' + (item.id ? '编辑投递' : '添加投递') + '</h3>' +
+        '<div id="dupWarn" class="dup"></div>' +
+        '<div class="grid">' +
+        '<label>公司 *<input id="fCompany" list="dlCompany" value="' + esc(item.company || '') + '" required></label>' +
+        '<label>岗位 *<input id="fPosition" list="dlPosition" value="' + esc(item.position || '') + '"></label>' +
+        '<label>岗位类型<select id="fJobType"><option value=""></option>' + options(JOB_TYPES, item.jobType) + '</select></label>' +
+        '<label>城市<input id="fCity" list="dlCity" value="' + esc(item.city || '') + '"></label>' +
+        '<label>投递渠道<select id="fCh"><option value=""></option>' + options(CHANNELS, item.channel) + '</select></label>' +
+        '<label>薪资<input id="fSalary" value="' + esc(item.salary || '') + '" placeholder="如 15-25k / 面议"></label>' +
+        '<label>投递链接<input id="fUrl" value="' + esc(item.url || '') + '" placeholder="https://"></label>' +
+        '<label>状态<select id="fSt">' + STATUS.map(s => '<option value="' + s.id + '"' + ((item.status || 'applied') === s.id ? ' selected' : '') + '>' + s.name + '</option>').join('') + '</select></label>' +
+        '<label>下次安排<input id="fSched" type="datetime-local" value="' + esc(item.scheduleAt || '') + '"></label>' +
+        '<label>安排说明<input id="fSchedNote" value="' + esc(item.scheduleNote || '') + '" placeholder="笔试 / 一面 / AI 面..."></label>' +
+        '</div>' +
+        '<label style="margin-top:10px">备注<textarea id="fNote">' + esc(item.note || '') + '</textarea></label>' +
+        '<label style="flex-direction:row;align-items:center;gap:8px;margin:10px 0;color:var(--ink)"><input type="checkbox" id="fStarred"' + (item.starred ? ' checked' : '') + '> ⭐ 重点关注（列表与看板置顶）</label>' +
+        '<datalist id="dlCompany">' + [...new Set(state.items.map(i => i.company))].map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
+        '<datalist id="dlPosition">' + [...new Set(state.items.map(i => i.position))].map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
+        '<datalist id="dlCity">' + [...new Set(state.items.map(i => i.city).filter(Boolean))].map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
+        '<div class="actions" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="mCancel">取消</button><button class="btn primary" id="mSave">保存</button></div>';
+    }
+
+    function collectForm() {
+      return {
+        company: $('fCompany').value.trim(),
+        position: $('fPosition').value.trim(),
+        jobType: $('fJobType').value,
+        city: $('fCity').value.trim(),
+        channel: $('fCh').value,
+        salary: $('fSalary').value.trim(),
+        url: $('fUrl').value.trim(),
+        status: $('fSt').value,
+        scheduleAt: $('fSched').value,
+        scheduleNote: $('fSchedNote').value.trim(),
+        note: $('fNote').value.trim(),
+        starred: $('fStarred').checked
+      };
+    }
+
+    function warnDup() {
+      if (!$('fCompany')) return;
+      const c = $('fCompany').value.trim().toLowerCase();
+      const p = $('fPosition').value.trim().toLowerCase();
+      const box = $('dupWarn');
+      if (!c) { box.classList.remove('show'); return; }
+      const hits = state.items.filter(it => it.id !== editingId && it.company.toLowerCase() === c && (!p || it.position.toLowerCase() === p));
+      if (!hits.length) { box.classList.remove('show'); return; }
+      box.className = 'dup show';
+      box.innerHTML = '已投过：' + hits.map(it => esc(it.company) + ' · ' + esc(it.position) + '（' + (STATUS_MAP[it.status] || {}).name + '）').join('；');
+    }
+
+    function saveItem() {
+      const data = collectForm();
+      if (!data.company || !data.position) { toast('请填写公司与岗位'); return; }
+      if (editingId) {
+        const item = state.items.find(x => x.id === editingId);
+        if (!item) return;
+        const prev = item.status;
+        Object.assign(item, data, { updatedAt: now() });
+        if (data.status !== prev) {
+          item.status = prev;
+          changeStatus(item, data.status, 'manual');
+        }
+        item.autoStale = false;
+      } else {
+        const item = Object.assign({
+          id: uid(), createdAt: now(), updatedAt: now(), lastProgressAt: now(),
+          history: [{ status: data.status || 'applied', at: now(), reason: 'create' }],
+          reached: 0, autoStale: false
+        }, data);
+        markReached(item, item.status);
+        state.items.unshift(item);
+      }
+      persist();
+      closeModal();
+      render();
+      toast('已保存');
+    }
+
+    function removeItem(id) {
+      const item = state.items.find(x => x.id === id);
+      if (!item || !confirm('删除「' + item.company + ' · ' + item.position + '」？')) return;
+      state.items = state.items.filter(x => x.id !== id);
+      state.deleted.push({ id, at: now() });
+      persist();
+      render();
+    }
+
+    function demoData() {
+      const base = now();
+      const mk = (o, daysAgo, status, extra) => {
+        const created = base - daysAgo * 86400000;
+        const item = Object.assign({
+          id: uid(), company: o[0], position: o[1], jobType: '校招全职', city: o[2], channel: o[3],
+          salary: o[4], url: '', note: '', starred: !!o[5], status: status, createdAt: created,
+          updatedAt: created, lastProgressAt: created, scheduleAt: '', scheduleNote: '',
+          history: [{ status: 'applied', at: created, reason: 'create' }], reached: 0, autoStale: false
+        }, extra || {});
+        if (status !== 'applied') {
+          item.history.push({ status, at: created + 86400000, reason: 'manual' });
+        }
+        markReached(item, 'applied');
+        markReached(item, status);
+        return item;
+      };
+      state.items = [
+        mk(['字节跳动', '后端开发', '北京', '官网', '25-40k', true], 3, 'i2', { scheduleAt: toLocal(now() + 86400000 * 1.2), scheduleNote: '二面' }),
+        mk(['阿里巴巴', 'Java', '杭州', '牛客', '面议'], 8, 'exam', { scheduleAt: toLocal(now() + 3600000 * 20), scheduleNote: '在线笔试' }),
+        mk(['腾讯', '客户端', '深圳', '内推', '20-35k'], 2, 'ai'),
+        mk(['美团', '数据分析', '北京', '海投网', '15-25k'], 1, 'applied'),
+        mk(['华为', '软件开发', '上海', '官网', '18-30k'], 6, 'i1'),
+        mk(['某过期进程', '前端开发', '远程', '官网', '面议'], 20, 'applied'),
+        mk(['网易', '游戏策划', '广州', 'Boss直聘', '面议'], 12, 'offer'),
+        mk(['拼多多', '算法', '上海', '官网', '30-50k'], 18, 'reject')
+      ];
+      applyStale();
+      persist();
+      render();
+      toast('已载入演示数据');
+    }
+
+    function toLocal(ts) {
+      const d = new Date(ts);
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify({ app: 'qiuzhao-tracker', version: APP_VERSION, exportedAt: now(), items: state.items }, null, 2)], { type: 'application/json' });
+      download(blob, 'qiuzhao-backup-' + fmtDay(now()) + '.json');
+    }
+    function exportCSV() {
+      const head = ['公司', '岗位', '岗位类型', '城市', '渠道', '薪资', '状态', '链接', '安排时间', '安排说明', '重点', '备注', '投递时间', '更新时间'];
+      const rows = state.items.map(it => [it.company, it.position, it.jobType, it.city, it.channel, it.salary, (STATUS_MAP[it.status] || {}).name, it.url, it.scheduleAt, it.scheduleNote, it.starred ? '是' : '', it.note, fmt(it.createdAt), fmt(it.updatedAt)].map(csvCell).join(','));
+      download(new Blob(['\uFEFF' + head.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8' }), 'qiuzhao-' + fmtDay(now()) + '.csv');
+    }
+    function csvCell(v) { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+    function download(blob, name) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    function importJSON(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          const items = data.items || data.applications || (Array.isArray(data) ? data : null);
+          if (!items) throw new Error('格式不对');
+          const mode = confirm('确定导入 ' + items.length + ' 条？\n确定 = 合并到现有数据\n取消 = 不导入') ? 'merge' : '';
+          if (!mode) return;
+          const map = new Map(state.items.map(x => [x.id, x]));
+          items.forEach(it => {
+            if (!it.id) it.id = uid();
+            const old = map.get(it.id);
+            if (!old || (it.updatedAt || 0) >= (old.updatedAt || 0)) map.set(it.id, it);
+          });
+          state.items = [...map.values()];
+          persist();
+          render();
+          toast('导入完成');
+        } catch (e) { toast('导入失败：' + e.message); }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function dataModal() {
+      openModal('<h3 style="margin:0 0 8px">数据管理</h3><p class="help">JSON 用于完整备份与恢复；CSV 可用 Excel 直接打开。导入按 id 合并，较新记录覆盖较旧记录。</p>' +
+        '<div class="actions"><button class="btn primary" id="exJson">导出 JSON</button><button class="btn" id="exCsv">导出 CSV</button><button class="btn" id="imJson">导入 JSON</button><input id="imFile" type="file" accept="application/json,.json" hidden></div>' +
+        '<p class="help" style="margin-top:14px">本地数据保存在当前浏览器。换电脑请先导出，或开启 GitHub 私有仓库云同步。</p>' +
+        '<div class="actions" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="mCancel">关闭</button></div>');
+    }
+
+    function syncModal() {
+      openModal('<h3 style="margin:0 0 8px">GitHub 云同步</h3>' +
+        '<p class="help">数据写入你自己的<strong>私有仓库</strong>，不经过第三方服务器。请使用 Fine-grained PAT，仅授权该仓库 Contents 读写。Token 只存在本机浏览器。</p>' +
+        '<label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);margin:8px 0"><input type="checkbox" id="sOn"' + (sync.enabled ? ' checked' : '') + '> 启用云同步</label>' +
+        '<div class="grid">' +
+        '<label>仓库所有者<input id="sOwner" value="' + esc(sync.owner) + '" placeholder="your-name"></label>' +
+        '<label>仓库名<input id="sRepo" value="' + esc(sync.repo) + '" placeholder="qiuzhao-data"></label>' +
+        '<label>分支<input id="sBranch" value="' + esc(sync.branch || 'main') + '"></label>' +
+        '<label>文件路径<input id="sPath" value="' + esc(sync.path || 'qiuzhao-data.json') + '"></label>' +
+        '</div>' +
+        '<label style="margin-top:8px">Personal Access Token<input id="sToken" type="password" value="' + esc(sync.token) + '" placeholder="ghp_ 或 github_pat_"></label>' +
+        '<label style="margin-top:8px">版本检查仓库（owner/repo，可选）<input id="sUpdate" value="' + esc(sync.updateRepo || '') + '" placeholder="留空则不检查应用更新"></label>' +
+        '<p class="help">创建私有空仓库 → GitHub Settings · Developer settings · Fine-grained tokens → 只勾选该仓库 Contents: Read and write。Token 仅保存在本机。若双击打开后同步失败，可用 Edge 打开，或在本目录运行 python -m http.server 后再访问。</p>' +
+        '<div class="actions" style="margin-top:12px"><button class="btn" id="sPull">立即拉取</button><button class="btn" id="sPush">立即推送</button><button class="btn primary" id="sSave">保存设置</button><button class="btn" id="mCancel">关闭</button></div>');
+    }
+
+    let syncLock = Promise.resolve();
+    function enqueueSync(task) {
+      const run = syncLock.then(task, task);
+      syncLock = run.then(function () {}, function () {});
+      return run;
+    }
+    function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+    function syncFilePath() {
+      let p = String(sync.path || 'qiuzhao-data.json').trim().replace(/^\/+/, '');
+      if (p === 'qiuzhao-datajson') p = 'qiuzhao-data.json';
+      return p || 'qiuzhao-data.json';
+    }
+    function contentUrl(qs) {
+      const file = syncFilePath().split('/').filter(Boolean).map(encodeURIComponent).join('/');
+      const base = 'https://api.github.com/repos/' + encodeURIComponent(sync.owner) + '/' + encodeURIComponent(sync.repo) + '/contents/' + file;
+      return qs ? base + qs : base;
+    }
+    function ghHeaders() {
+      return {
+        Authorization: 'Bearer ' + sync.token,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Content-Type': 'application/json'
+      };
+    }
+    function prettyGhError(text) {
+      try {
+        const j = JSON.parse(text);
+        const msg = j.message || '';
+        if (j.status == 409 || /does not match/i.test(msg)) return '云端文件刚被更新（版本冲突）。已自动重试仍失败的话，请再点一次「立即推送」。';
+        if (j.status == 401) return 'Token 无效或已过期，请重新生成并填写。';
+        if (j.status == 404) return '找不到仓库或文件，请检查所有者、仓库名、分支。';
+        if (j.status == 403) return '没有写权限。Token 的 Contents 需为 Read and write，且只授权了这个仓库。';
+        return msg || text;
+      } catch (e) { return String(text || e); }
+    }
+
+    async function readRemote() {
+      const q = sync.branch ? '?ref=' + encodeURIComponent(sync.branch) : '';
+      const res = await fetch(contentUrl(q), { headers: ghHeaders() });
+      if (res.status === 404) return { exists: false, sha: '', payload: null };
+      if (!res.ok) throw new Error(await res.text());
+      const json = await res.json();
+      let payload = null;
+      if (json.content) payload = JSON.parse(fromB64(json.content.replace(/\n/g, '')));
+      else if (json.download_url) {
+        const r2 = await fetch(json.download_url, { headers: { Authorization: 'Bearer ' + sync.token, Accept: 'application/vnd.github.raw' } });
+        if (!r2.ok) throw new Error(await r2.text());
+        payload = JSON.parse(await r2.text());
+      }
+      return { exists: true, sha: json.sha || '', payload: payload };
+    }
+
+    function mergeRemote(remote) {
+      if (!remote) return;
+      const del = new Map((state.deleted || []).concat(remote.deleted || []).map(x => [x.id, x]));
+      const map = new Map();
+      (remote.items || []).concat(state.items).forEach(it => {
+        if (del.has(it.id) && (del.get(it.id).at || 0) >= (it.updatedAt || 0)) return;
+        const old = map.get(it.id);
+        if (!old || (it.updatedAt || 0) >= (old.updatedAt || 0)) map.set(it.id, it);
+      });
+      state.items = [...map.values()];
+      state.deleted = [...del.values()];
+    }
+
+    function payloadBytes() {
+      return toB64(JSON.stringify({ app: 'qiuzhao-tracker', updatedAt: now(), items: state.items, deleted: state.deleted }));
+    }
+
+    async function pullSync(silent) {
+      if (!sync.token || !sync.owner || !sync.repo) { if (!silent) toast('请先填写仓库与 Token'); return; }
+      return enqueueSync(function () { return doPull(silent); });
+    }
+    async function doPull(silent) {
+      sync._busy = true; paintSync();
+      try {
+        const remote = await readRemote();
+        if (!remote.exists) { if (!silent) toast('远端还没有数据文件，将在下次保存时创建'); sync.sha = ''; sync._err = false; persist(false); return; }
+        lastRemoteSha = remote.sha;
+        sync.sha = remote.sha;
+        mergeRemote(remote.payload);
+        persist(false);
+        render();
+        if (!silent) toast('已从 GitHub 拉取');
+        sync._err = false;
+      } catch (e) {
+        sync._err = true;
+        if (!silent) toast('拉取失败：' + prettyGhError(e.message || e));
+      } finally { sync._busy = false; paintSync(); }
+    }
+
+    async function pushSync(silent) {
+      if (!sync.enabled || !sync.token || !sync.owner || !sync.repo) return;
+      return enqueueSync(function () { return doPush(silent); });
+    }
+    async function doPush(silent) {
+      sync._busy = true; paintSync();
+      try {
+        let lastErr = '';
+        for (let attempt = 0; attempt < 5; attempt++) {
+          const remote = await readRemote();
+          if (remote.exists && remote.payload) mergeRemote(remote.payload);
+          const body = {
+            message: 'chore: sync qiuzhao tracker ' + new Date().toISOString(),
+            content: payloadBytes(),
+            branch: sync.branch || 'main'
+          };
+          if (remote.sha) body.sha = remote.sha;
+          const res = await fetch(contentUrl(''), { method: 'PUT', headers: ghHeaders(), body: JSON.stringify(body) });
+          if (res.ok) {
+            const json = await res.json();
+            sync.sha = json.content && json.content.sha;
+            lastRemoteSha = sync.sha;
+            persist(false);
+            render();
+            if (!silent) toast('已同步到 GitHub');
+            sync._err = false;
+            return;
+          }
+          lastErr = await res.text();
+          if (res.status === 409 || res.status === 422) {
+            await sleep(250 * (attempt + 1));
+            continue;
+          }
+          throw new Error(lastErr);
+        }
+        throw new Error(lastErr || '同步冲突次数过多');
+      } catch (e) {
+        sync._err = true;
+        if (!silent) toast('同步失败：' + prettyGhError(e.message || e));
+      } finally { sync._busy = false; paintSync(); }
+    }
+
+    function schedulePush() {
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(function () { pushSync(true); }, 1600);
+    }
+
+    function cmpVer(a, b) {
+      const pa = String(a).replace(/^v/, '').split('.').map(Number);
+      const pb = String(b).replace(/^v/, '').split('.').map(Number);
+      for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+      return 0;
+    }
+
+    async function checkUpdate() {
+      let repo = (sync.updateRepo || DEFAULT_UPDATE_REPO || '').trim();
+      if (!repo && typeof location !== 'undefined' && /github\.io$/i.test(location.hostname)) {
+        const user = location.hostname.split('.')[0];
+        const path = location.pathname.split('/').filter(Boolean)[0];
+        repo = user + '/' + (path || user + '.github.io');
+      }
+      if (!repo || !repo.includes('/')) return;
+      try {
+        const res = await fetch('https://api.github.com/repos/' + repo + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+        let latest = '';
+        let url = 'https://github.com/' + repo;
+        if (res.ok) {
+          const j = await res.json();
+          latest = (j.tag_name || '').replace(/^v/, '');
+          url = j.html_url || url;
+        } else {
+          const r2 = await fetch('https://raw.githubusercontent.com/' + repo + '/main/index.html?t=' + now());
+          if (!r2.ok) return;
+          const text = await r2.text();
+          const m = text.match(/APP_VERSION\s*=\s*'([\d.]+)'/) || text.match(/app-version"\s+content="([\d.]+)"/);
+          if (m) latest = m[1];
+        }
+        if (latest && cmpVer(latest, APP_VERSION) > 0) {
+          const html = '<span>发现新版本 v' + esc(latest) + '（当前 v' + APP_VERSION + '）</span><a href="' + esc(url) + '" target="_blank" rel="noopener">查看更新</a>';
+          const bar = $('updateBanner');
+          bar.className = 'update-banner show';
+          bar.innerHTML = html;
+          if (state.ui.view === 'kanban') renderKanban();
+        }
+      } catch (e) {}
+    }
+
+    let justDragged = false;
+    function bind() {
+      document.addEventListener('click', (e) => {
+        const t = e.target;
+        if (t.id === 'btnAdd' || t.id === 'emptyAdd') { editingId = null; openModal(formHtml()); return; }
+        if (t.id === 'emptyDemo') { demoData(); return; }
+        if (t.id === 'btnData') { dataModal(); return; }
+        if (t.id === 'btnSync') { syncModal(); return; }
+        if (t.id === 'mCancel' || t.id === 'modalBg') { closeModal(); return; }
+        if (t.id === 'mSave') { saveItem(); return; }
+        if (t.id === 'exJson') { exportJSON(); return; }
+        if (t.id === 'exCsv') { exportCSV(); return; }
+        if (t.id === 'imJson') { $('imFile').click(); return; }
+        if (t.id === 'sSave') {
+          sync.enabled = $('sOn').checked;
+          sync.owner = $('sOwner').value.trim();
+          sync.repo = $('sRepo').value.trim();
+          sync.branch = $('sBranch').value.trim() || 'main';
+          sync.path = $('sPath').value.trim() || 'qiuzhao-data.json';
+          if (sync.path === 'qiuzhao-datajson') sync.path = 'qiuzhao-data.json';
+          sync.token = $('sToken').value.trim();
+          sync.updateRepo = $('sUpdate').value.trim();
+          persist(false);
+          toast('同步设置已保存');
+          if (sync.enabled) pullSync(true).then(() => pushSync(true));
+          checkUpdate();
+          return;
+        }
+        if (t.id === 'sPull') { pullSync(); return; }
+        if (t.id === 'sPush') { sync.enabled = true; pushSync(); return; }
+        const viewBtn = t.closest('#viewSeg [data-view]');
+        if (viewBtn) { state.ui.view = viewBtn.dataset.view; persist(false); render(); return; }
+        const starEl = t.closest('[data-star]');
+        if (starEl) {
+          const it = state.items.find(x => x.id === starEl.dataset.star);
+          if (it) { it.starred = !it.starred; it.updatedAt = now(); persist(); render(); }
+          return;
+        }
+        const delEl = t.closest('[data-del]');
+        if (delEl) { removeItem(delEl.dataset.del); return; }
+        const tog = t.closest('[data-toggle]');
+        if (tog) { state.ui.openId = state.ui.openId === tog.dataset.toggle ? '' : tog.dataset.toggle; render(); return; }
+        const col = t.closest('[data-collapse]');
+        if (col) {
+          state.ui.collapsed[col.dataset.collapse] = !state.ui.collapsed[col.dataset.collapse];
+          persist(false); render();
+          return;
+        }
+        const pg = t.closest('[data-page]');
+        if (pg) { state.ui.page = Number(pg.dataset.page); persist(false); render(); return; }
+        const openEl = t.closest('[data-open]');
+        if (openEl) {
+          if (justDragged) { justDragged = false; return; }
+          editingId = openEl.dataset.open;
+          const it = state.items.find(x => x.id === editingId);
+          if (it) openModal(formHtml(it));
+          $('companyPop').classList.remove('show');
+          return;
+        }
+        if (!t.closest('.search-box')) $('companyPop').classList.remove('show');
+      });
+      document.addEventListener('change', (e) => {
+        const t = e.target;
+        if (t.id === 'imFile' && t.files[0]) importJSON(t.files[0]);
+        if (t.id === 'fStatus') { state.ui.filterStatus = t.value; state.ui.page = 1; persist(false); render(); }
+        if (t.id === 'fType') { state.ui.filterType = t.value; state.ui.page = 1; persist(false); render(); }
+        if (t.id === 'fCity') { state.ui.filterCity = t.value; state.ui.page = 1; persist(false); render(); }
+        if (t.id === 'fChannel') { state.ui.filterChannel = t.value; state.ui.page = 1; persist(false); render(); }
+        if (t.id === 'fSort') { state.ui.sort = t.value; persist(false); render(); }
+        if (t.id === 'fStar') { state.ui.starredOnly = t.checked; persist(false); render(); }
+        if (t.id === 'pageSize') { state.ui.pageSize = Number(t.value); state.ui.page = 1; persist(false); render(); }
+        if (t.dataset && t.dataset.status) {
+          const it = state.items.find(x => x.id === t.dataset.status);
+          if (it) { changeStatus(it, t.value, 'manual'); persist(); render(); }
+        }
+        if (t.id === 'fCompany' || t.id === 'fPosition') warnDup();
+      });
+      document.addEventListener('input', (e) => {
+        if (e.target.id === 'q') {
+          state.ui.q = e.target.value;
+          state.ui.page = 1;
+          renderCompanyPop();
+          if (state.ui.view === 'kanban') renderKanban();
+          else { persist(false); renderList(); renderFilters(); }
+        }
+        if (e.target.id === 'fCompany' || e.target.id === 'fPosition') warnDup();
+      });
+      document.addEventListener('dragstart', (e) => {
+        const job = e.target.closest('.job');
+        if (!job) return;
+        justDragged = true;
+        job.classList.add('dragging');
+        e.dataTransfer.setData('text/plain', job.dataset.id);
+      });
+      document.addEventListener('dragend', (e) => {
+        const job = e.target.closest('.job');
+        if (job) job.classList.remove('dragging');
+        setTimeout(() => { justDragged = false; }, 50);
+      });
+      document.addEventListener('dragover', (e) => {
+        if (e.target.closest('[data-drop]')) { e.preventDefault(); }
+      });
+      document.addEventListener('drop', (e) => {
+        const col = e.target.closest('[data-drop]');
+        if (!col) return;
+        e.preventDefault();
+        const id = e.dataTransfer.getData('text/plain');
+        const it = state.items.find(x => x.id === id);
+        if (it) { changeStatus(it, col.dataset.drop, 'manual'); persist(); render(); }
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          applyStale();
+          if (sync.enabled) pullSync(true);
+          checkUpdate();
+          render();
+        }
+      });
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEY || e.key === STORAGE_KEY + '-ping') { load(); render(); }
+      });
+    }
+
+    load();
+    applyStale();
+    bind();
+    render();
+    checkUpdate();
+    if (sync.enabled) pullSync(true);
+    setInterval(() => { applyStale(); if (sync.enabled) pullSync(true); }, 30000);
+    setInterval(checkUpdate, 30 * 60 * 1000);
+    window.QZ = { version: APP_VERSION, maxReached, applyStale, changeStatus, stats, getItems: () => state.items };
+  })();
+  </script>
+</body>
+</html>
