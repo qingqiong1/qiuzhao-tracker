@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="app-version" content="1.0.0" />
+  <meta name="app-version" content="1.1.0" />
   <title>秋招投递看板</title>
   <style>
     :root {
@@ -171,8 +171,26 @@
     }
     .modal-bg.show { display: flex; }
     .modal {
-      width: min(720px, 100%); background: var(--paper); border-radius: 18px; padding: 18px;
+      width: min(960px, 100%); background: var(--paper); border-radius: 18px; padding: 18px;
       box-shadow: var(--shadow); border: 1px solid var(--line);
+    }
+    .form-tabs { display: flex; gap: 6px; margin: 0 0 12px; background: #f4efe6; border-radius: 11px; padding: 3px; flex-wrap: wrap; }
+    .form-tabs button { border: 0; background: transparent; border-radius: 8px; padding: 7px 12px; color: var(--muted); }
+    .form-tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+    .tab-pane[hidden] { display: none !important; }
+    .md-editor { min-height: 280px; font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 13px; width: 100%; }
+    .md-view {
+      min-height: 280px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px;
+      background: #fff; overflow: auto; line-height: 1.65; font-size: 14px;
+    }
+    .md-view h1, .md-view h2, .md-view h3, .md-view h4 { margin: 0.6em 0 0.35em; }
+    .md-view p { margin: 0.4em 0; }
+    .md-view pre { background: #f4efe6; padding: 10px; border-radius: 8px; overflow: auto; }
+    .md-view table { border-collapse: collapse; width: 100%; font-size: 13px; }
+    .md-view th, .md-view td { border: 1px solid var(--line); padding: 6px 8px; }
+    .md-tag {
+      display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 999px;
+      background: #fff7ed; color: #9a3412; margin-left: 4px; font-weight: 600; vertical-align: middle;
     }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
@@ -254,7 +272,7 @@
   (function () {
     'use strict';
 
-    const APP_VERSION = '1.0.0';
+    const APP_VERSION = '1.1.0';
     // 公开发布仓库，用于版本更新提醒
     const DEFAULT_UPDATE_REPO = 'qingqiong1/qiuzhao-tracker';
     const STORAGE_KEY = 'qiuzhao-tracker-v1';
@@ -290,7 +308,140 @@
     ];
 
     const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function mdField(v) {
+      return typeof v === 'string' ? v : '';
+    }
+    function mdSafeHref(url) {
+      const u = String(url || '').trim().replace(/&amp;/g, '&');
+      return /^https?:\/\//i.test(u) ? u : '';
+    }
+    function renderInline(text) {
+      const raw = String(text ?? '');
+      const codes = [];
+      let s = raw.replace(/`([^`]+)`/g, function (_, code) {
+        codes.push('<code>' + esc(code) + '</code>');
+        return '\0C' + (codes.length - 1) + '\0';
+      });
+      s = esc(s);
+      s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (_, label, url) {
+        const href = mdSafeHref(url);
+        if (!href) return label;
+        return '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + label + '</a>';
+      });
+      s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      s = s.replace(/__(.+?)__/g, '<strong>$1</strong>');
+      s = s.replace(/\*(.+?)\*/g, '<em>$1</em>');
+      s = s.replace(/(^|[\s>])_(.+?)_(?=$|[\s<])/g, '$1<em>$2</em>');
+      s = s.replace(/\0C(\d+)\0/g, function (_, i) { return codes[Number(i)]; });
+      return s;
+    }
+    function mdSplitRow(line) {
+      let t = String(line || '').trim();
+      if (t.startsWith('|')) t = t.slice(1);
+      if (t.endsWith('|')) t = t.slice(0, -1);
+      return t.split('|').map(function (c) { return c.trim(); });
+    }
+    function mdIsTableSep(line) {
+      const cells = mdSplitRow(line);
+      return cells.length > 0 && cells.every(function (c) { return /^:?-{3,}:?$/.test(c); });
+    }
+    function renderMd(src) {
+      src = mdField(src).replace(/\r\n/g, '\n');
+      if (!src) return '';
+      const lines = src.split('\n');
+      const html = [];
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
+        if (/^```/.test(line)) {
+          const buf = [];
+          i++;
+          while (i < lines.length && !/^```/.test(lines[i])) { buf.push(lines[i]); i++; }
+          if (i < lines.length) i++;
+          html.push('<pre><code>' + esc(buf.join('\n')) + '</code></pre>');
+          continue;
+        }
+        if (/^(\s*[-*_]){3,}\s*$/.test(line) || /^---+$/.test(line.trim())) {
+          html.push('<hr>');
+          i++;
+          continue;
+        }
+        const hm = line.match(/^(#{1,6})\s+(.*)$/);
+        if (hm) {
+          const n = hm[1].length;
+          html.push('<h' + n + '>' + renderInline(hm[2]) + '</h' + n + '>');
+          i++;
+          continue;
+        }
+        if (line.indexOf('|') >= 0 && i + 1 < lines.length && mdIsTableSep(lines[i + 1])) {
+          const heads = mdSplitRow(line);
+          i += 2;
+          const body = [];
+          while (i < lines.length && lines[i].indexOf('|') >= 0 && lines[i].trim()) {
+            body.push(mdSplitRow(lines[i]));
+            i++;
+          }
+          html.push('<table><thead><tr>' + heads.map(function (h) { return '<th>' + renderInline(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+            body.map(function (row) { return '<tr>' + row.map(function (c) { return '<td>' + renderInline(c) + '</td>'; }).join('') + '</tr>'; }).join('') +
+            '</tbody></table>');
+          continue;
+        }
+        if (/^\s*[-*]\s+/.test(line)) {
+          html.push('<ul>');
+          while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+            html.push('<li>' + renderInline(lines[i].replace(/^\s*[-*]\s+/, '')) + '</li>');
+            i++;
+          }
+          html.push('</ul>');
+          continue;
+        }
+        if (/^\s*\d+\.\s+/.test(line)) {
+          html.push('<ol>');
+          while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+            html.push('<li>' + renderInline(lines[i].replace(/^\s*\d+\.\s+/, '')) + '</li>');
+            i++;
+          }
+          html.push('</ol>');
+          continue;
+        }
+        if (/^>\s?/.test(line)) {
+          const buf = [];
+          while (i < lines.length && /^>\s?/.test(lines[i])) {
+            buf.push(lines[i].replace(/^>\s?/, ''));
+            i++;
+          }
+          html.push('<blockquote>' + buf.map(renderInline).join('<br>') + '</blockquote>');
+          continue;
+        }
+        if (!line.trim()) { i++; continue; }
+        const buf = [];
+        while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s+|```|\s*[-*]\s+|\s*\d+\.\s+|>\s?)/.test(lines[i]) && !/^(\s*[-*_]){3,}\s*$/.test(lines[i])) {
+          if (lines[i].indexOf('|') >= 0 && i + 1 < lines.length && mdIsTableSep(lines[i + 1])) break;
+          buf.push(lines[i]);
+          i++;
+        }
+        html.push('<p>' + buf.map(renderInline).join('<br>') + '</p>');
+      }
+      return html.join('');
+    }
+    function mdTags(item) {
+      let h = '';
+      if (mdField(item && item.prepMd).trim()) h += '<span class="md-tag">准备</span>';
+      if (mdField(item && item.reviewMd).trim()) h += '<span class="md-tag">复盘</span>';
+      return h;
+    }
+    function mdFileName(company, position, kind) {
+      const safe = function (s) {
+        return String(s || '').trim().replace(/[\\/:*?"<>|\s]+/g, '_') || '未命名';
+      };
+      return safe(company) + '-' + safe(position) + '-' + (kind === 'review' ? '面试复盘' : '面试准备') + '.md';
+    }
+    function mdAcceptName(name) {
+      return /\.(md|markdown|txt)$/i.test(String(name || ''));
+    }
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : ('id' + Date.now() + Math.random().toString(16).slice(2)));
     const now = () => Date.now();
     const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', 2400); };
@@ -422,7 +573,7 @@
       const ui = state.ui;
       const q = (ui.q || '').trim().toLowerCase();
       let list = state.items.slice();
-      if (q) list = list.filter(it => [it.company, it.position, it.note, it.city, it.channel].join(' ').toLowerCase().includes(q));
+      if (q) list = list.filter(it => [it.company, it.position, it.note, it.city, it.channel, mdField(it.prepMd), mdField(it.reviewMd)].join(' ').toLowerCase().includes(q));
       if (ui.filterStatus) list = list.filter(it => it.status === ui.filterStatus);
       if (ui.filterType) list = list.filter(it => it.jobType === ui.filterType);
       if (ui.filterCity) list = list.filter(it => it.city === ui.filterCity);
@@ -496,7 +647,7 @@
           const open = state.ui.openId === it.id;
           return '<tr class="' + (it.starred ? 'star' : '') + '" data-id="' + it.id + '">' +
             '<td><span class="star" data-star="' + it.id + '">' + (it.starred ? '★' : '☆') + '</span></td>' +
-            '<td><b class="linkish" data-open="' + it.id + '">' + esc(it.company) + '</b><div class="muted">' + esc(it.position) + (safeUrl(it.url) ? ' · <a href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener">链接</a>' : '') + '</div>' +
+            '<td><b class="linkish" data-open="' + it.id + '">' + esc(it.company) + '</b><div class="muted">' + esc(it.position) + mdTags(it) + (safeUrl(it.url) ? ' · <a href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener">链接</a>' : '') + '</div>' +
             (it.autoStale ? '<div class="muted">已自动挂起，可改回</div>' : '') + '</td>' +
             '<td>' + esc(it.jobType || '—') + '</td><td>' + esc(it.city || '—') + '</td><td>' + esc(it.channel || '—') + '</td><td>' + esc(it.salary || '—') + '</td>' +
             '<td><select data-status="' + it.id + '">' + STATUS.map(s => '<option value="' + s.id + '"' + (it.status === s.id ? ' selected' : '') + '>' + s.name + '</option>').join('') + '</select></td>' +
@@ -519,7 +670,7 @@
       $('main').innerHTML = '<div class="kanban">' + STATUS.map(s => {
         const collapsed = !!state.ui.collapsed[s.id];
         let cards = state.items.filter(it => it.status === s.id);
-        if (q) cards = cards.filter(it => [it.company, it.position, it.note].join(' ').toLowerCase().includes(q));
+        if (q) cards = cards.filter(it => [it.company, it.position, it.note, mdField(it.prepMd), mdField(it.reviewMd)].join(' ').toLowerCase().includes(q));
         if (state.ui.filterType) cards = cards.filter(it => it.jobType === state.ui.filterType);
         if (state.ui.filterCity) cards = cards.filter(it => it.city === state.ui.filterCity);
         if (state.ui.filterChannel) cards = cards.filter(it => it.channel === state.ui.filterChannel);
@@ -530,7 +681,7 @@
           '<div class="col-body" data-drop="' + s.id + '">' + cards.map(it =>
             '<article class="job' + (it.starred ? ' star' : '') + '" draggable="true" data-id="' + it.id + '" data-open="' + it.id + '">' +
             '<b>' + esc(it.company) + ' <span class="star" data-star="' + it.id + '">' + (it.starred ? '★' : '☆') + '</span></b>' +
-            '<div class="meta">' + esc(it.position) + (it.city ? ' · ' + esc(it.city) : '') + '</div>' +
+            '<div class="meta">' + esc(it.position) + (it.city ? ' · ' + esc(it.city) : '') + mdTags(it) + '</div>' +
             (it.scheduleAt ? '<div class="meta">📅 ' + esc(fmt(new Date(it.scheduleAt).getTime())) + '</div>' : '') +
             (it.autoStale ? '<div class="meta">自动挂起</div>' : '') +
             '</article>'
@@ -582,15 +733,40 @@
       return list.map(x => '<option' + (x === val ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
     }
 
+    function mdDocPane(kind, md) {
+      const isPrep = kind === 'prep';
+      return '<div id="tab-' + kind + '" class="tab-pane" hidden>' +
+        '<div class="actions" style="margin-bottom:8px">' +
+        '<button type="button" class="btn" id="' + (isPrep ? 'prepImport' : 'reviewImport') + '">导入 .md</button>' +
+        '<button type="button" class="btn" id="' + (isPrep ? 'prepExport' : 'reviewExport') + '">导出 .md</button>' +
+        '<button type="button" class="btn" id="' + (isPrep ? 'prepPreview' : 'reviewPreview') + '">预览</button>' +
+        (isPrep
+          ? '<input id="prepFile" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>'
+          : '<input id="reviewFile" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>') +
+        '</div>' +
+        (isPrep
+          ? '<textarea id="fPrepMd" class="md-editor" placeholder="可直接写 Markdown，或先导入文件">'
+          : '<textarea id="fReviewMd" class="md-editor" placeholder="可直接写 Markdown，或先导入文件">') +
+        esc(mdField(md)) + '</textarea>' +
+        '<div id="' + (isPrep ? 'prepView' : 'reviewView') + '" class="md-view" hidden></div>' +
+        '</div>';
+    }
+
     function formHtml(item) {
       item = item || {};
       return '<h3 style="margin:0 0 12px">' + (item.id ? '编辑投递' : '添加投递') + '</h3>' +
+        '<div class="form-tabs" id="formTabs">' +
+        '<button type="button" class="on" data-tab="basic">基本信息</button>' +
+        '<button type="button" data-tab="prep">面试准备</button>' +
+        '<button type="button" data-tab="review">面试复盘</button>' +
+        '</div>' +
         '<div id="dupWarn" class="dup"></div>' +
+        '<div id="tab-basic" class="tab-pane">' +
         '<div class="grid">' +
         '<label>公司 *<input id="fCompany" list="dlCompany" value="' + esc(item.company || '') + '" required></label>' +
         '<label>岗位 *<input id="fPosition" list="dlPosition" value="' + esc(item.position || '') + '"></label>' +
         '<label>岗位类型<select id="fJobType"><option value=""></option>' + options(JOB_TYPES, item.jobType) + '</select></label>' +
-        '<label>城市<input id="fCity" list="dlCity" value="' + esc(item.city || '') + '"></label>' +
+        '<label>城市<input id="mCity" list="dlCity" value="' + esc(item.city || '') + '"></label>' +
         '<label>投递渠道<select id="fCh"><option value=""></option>' + options(CHANNELS, item.channel) + '</select></label>' +
         '<label>薪资<input id="fSalary" value="' + esc(item.salary || '') + '" placeholder="如 15-25k / 面议"></label>' +
         '<label>投递链接<input id="fUrl" value="' + esc(item.url || '') + '" placeholder="https://"></label>' +
@@ -603,6 +779,9 @@
         '<datalist id="dlCompany">' + [...new Set(state.items.map(i => i.company))].map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
         '<datalist id="dlPosition">' + [...new Set(state.items.map(i => i.position))].map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
         '<datalist id="dlCity">' + [...new Set(state.items.map(i => i.city).filter(Boolean))].map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
+        '</div>' +
+        mdDocPane('prep', item.prepMd) +
+        mdDocPane('review', item.reviewMd) +
         '<div class="actions" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="mCancel">取消</button><button class="btn primary" id="mSave">保存</button></div>';
     }
 
@@ -611,7 +790,7 @@
         company: $('fCompany').value.trim(),
         position: $('fPosition').value.trim(),
         jobType: $('fJobType').value,
-        city: $('fCity').value.trim(),
+        city: $('mCity').value.trim(),
         channel: $('fCh').value,
         salary: $('fSalary').value.trim(),
         url: $('fUrl').value.trim(),
@@ -619,7 +798,9 @@
         scheduleAt: $('fSched').value,
         scheduleNote: $('fSchedNote').value.trim(),
         note: $('fNote').value.trim(),
-        starred: $('fStarred').checked
+        starred: $('fStarred').checked,
+        prepMd: mdField($('fPrepMd').value),
+        reviewMd: mdField($('fReviewMd').value)
       };
     }
 
@@ -951,6 +1132,49 @@
       } catch (e) {}
     }
 
+    function importMdFile(kind, file) {
+      if (!mdAcceptName(file.name)) { toast('请选择 Markdown 或文本文件'); return; }
+      const reader = new FileReader();
+      reader.onload = function () {
+        const text = typeof reader.result === 'string' ? reader.result : '';
+        const ta = $(kind === 'prep' ? 'fPrepMd' : 'fReviewMd');
+        if (!ta) return;
+        ta.value = text;
+        if (file.size > 200 * 1024) toast('文件较大，可能影响同步');
+        const view = $(kind + 'View');
+        if (view && !view.hidden) view.innerHTML = renderMd(text);
+      };
+      reader.onerror = function () { toast('读取文件失败'); };
+      reader.readAsText(file, 'utf-8');
+    }
+    function exportMd(kind) {
+      const ta = $(kind === 'prep' ? 'fPrepMd' : 'fReviewMd');
+      const blob = new Blob([ta ? ta.value : ''], { type: 'text/markdown;charset=utf-8' });
+      const company = $('fCompany') ? $('fCompany').value : '';
+      const position = $('fPosition') ? $('fPosition').value : '';
+      download(blob, mdFileName(company, position, kind));
+    }
+    function toggleMdPreview(kind) {
+      const ta = $(kind === 'prep' ? 'fPrepMd' : 'fReviewMd');
+      const view = $(kind + 'View');
+      const btn = $(kind + 'Preview');
+      if (!ta || !view || !btn) return;
+      const toPreview = view.hidden;
+      ta.hidden = toPreview;
+      view.hidden = !toPreview;
+      if (toPreview) view.innerHTML = renderMd(ta.value);
+      btn.textContent = toPreview ? '编辑' : '预览';
+    }
+    function switchFormTab(tab) {
+      document.querySelectorAll('#formTabs [data-tab]').forEach(function (b) {
+        b.classList.toggle('on', b.dataset.tab === tab);
+      });
+      ['basic', 'prep', 'review'].forEach(function (id) {
+        const pane = $('tab-' + id);
+        if (pane) pane.hidden = id !== tab;
+      });
+    }
+
     let justDragged = false;
     function bind() {
       document.addEventListener('click', (e) => {
@@ -961,6 +1185,14 @@
         if (t.id === 'btnSync') { syncModal(); return; }
         if (t.id === 'mCancel' || t.id === 'modalBg') { closeModal(); return; }
         if (t.id === 'mSave') { saveItem(); return; }
+        const tabBtn = t.closest('#formTabs [data-tab]');
+        if (tabBtn) { switchFormTab(tabBtn.dataset.tab); return; }
+        if (t.id === 'prepImport') { $('prepFile').click(); return; }
+        if (t.id === 'reviewImport') { $('reviewFile').click(); return; }
+        if (t.id === 'prepExport') { exportMd('prep'); return; }
+        if (t.id === 'reviewExport') { exportMd('review'); return; }
+        if (t.id === 'prepPreview') { toggleMdPreview('prep'); return; }
+        if (t.id === 'reviewPreview') { toggleMdPreview('review'); return; }
         if (t.id === 'exJson') { exportJSON(); return; }
         if (t.id === 'exCsv') { exportCSV(); return; }
         if (t.id === 'imJson') { $('imFile').click(); return; }
@@ -1015,12 +1247,18 @@
       document.addEventListener('change', (e) => {
         const t = e.target;
         if (t.id === 'imFile' && t.files[0]) importJSON(t.files[0]);
-        if (t.id === 'fStatus') { state.ui.filterStatus = t.value; state.ui.page = 1; persist(false); render(); }
-        if (t.id === 'fType') { state.ui.filterType = t.value; state.ui.page = 1; persist(false); render(); }
-        if (t.id === 'fCity') { state.ui.filterCity = t.value; state.ui.page = 1; persist(false); render(); }
-        if (t.id === 'fChannel') { state.ui.filterChannel = t.value; state.ui.page = 1; persist(false); render(); }
-        if (t.id === 'fSort') { state.ui.sort = t.value; persist(false); render(); }
-        if (t.id === 'fStar') { state.ui.starredOnly = t.checked; persist(false); render(); }
+        if ((t.id === 'prepFile' || t.id === 'reviewFile') && t.files[0]) {
+          importMdFile(t.id === 'prepFile' ? 'prep' : 'review', t.files[0]);
+          t.value = '';
+        }
+        if (t.closest('#filters')) {
+          if (t.id === 'fStatus') { state.ui.filterStatus = t.value; state.ui.page = 1; persist(false); render(); }
+          if (t.id === 'fType') { state.ui.filterType = t.value; state.ui.page = 1; persist(false); render(); }
+          if (t.id === 'fCity') { state.ui.filterCity = t.value; state.ui.page = 1; persist(false); render(); }
+          if (t.id === 'fChannel') { state.ui.filterChannel = t.value; state.ui.page = 1; persist(false); render(); }
+          if (t.id === 'fSort') { state.ui.sort = t.value; persist(false); render(); }
+          if (t.id === 'fStar') { state.ui.starredOnly = t.checked; persist(false); render(); }
+        }
         if (t.id === 'pageSize') { state.ui.pageSize = Number(t.value); state.ui.page = 1; persist(false); render(); }
         if (t.dataset && t.dataset.status) {
           const it = state.items.find(x => x.id === t.dataset.status);
